@@ -1,4 +1,4 @@
-# ya300 — библиотека курсов
+# Library Inquisitorium
 
 Веб-платформа для курсов и подготовки к экзаменам. Проект построен на Next.js App Router и Supabase: курсы, блоки и уроки загружаются из базы, а учебные материалы хранятся в Supabase Storage.
 
@@ -24,6 +24,7 @@
 3. Выполните SQL-скрипты из `supabase/` в Supabase SQL Editor:
    - `lessons-schema.sql` — обязательные поля уроков и курсов;
    - `student-courses.sql` — профили учеников, Auth-связь, роли, назначения курсов и RLS;
+   - `course-crud-cascade.sql` — каскадное удаление курсов, блоков, уроков и назначений;
    - `materials-storage.sql` — приватный бакет для PDF и Storage-политики.
 
 4. В Supabase → Authentication → URL Configuration добавьте адрес приложения в Site URL и Redirect URLs, включая `http://localhost:3000/auth/callback` для локального подтверждения регистрации.

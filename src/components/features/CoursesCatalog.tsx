@@ -38,12 +38,15 @@ export function CoursesCatalog({
   return (
     <section className="flex flex-1 flex-col gap-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-2xl font-bold text-slate-100">Мои курсы</h1>
+        <h1 className="bg-gradient-to-r from-white via-slate-100 to-indigo-200 bg-clip-text text-2xl font-bold tracking-tight text-transparent">
+          Мои курсы
+        </h1>
 
         <div className="relative w-full sm:max-w-sm">
           <Search
             aria-hidden="true"
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+            strokeWidth={1.5}
           />
           <Input
             aria-label="Поиск курсов"
@@ -80,7 +83,7 @@ export function CoursesCatalog({
           </p>
           {courses.length === 0 && emptyAction && (
             <Link
-              className="mt-5 inline-flex items-center justify-center rounded-lg bg-indigo-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-400"
+              className="mt-5 inline-flex items-center justify-center rounded-lg bg-indigo-500 px-4 py-2 text-sm font-medium text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-indigo-400 hover:shadow-[0_8px_30px_rgb(0,0,0,0.12)]"
               href={emptyAction.href}
             >
               {emptyAction.label}

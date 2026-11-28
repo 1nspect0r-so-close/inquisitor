@@ -1,14 +1,15 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
-import { Inter } from 'next/font/google'
+import { Manrope } from 'next/font/google'
 import { AppShell } from '@/components/layout/AppShell'
+import { AnimatedBackground } from '@/components/layout/AnimatedBackground'
 import './globals.css'
 
-const inter = Inter({ subsets: ['latin', 'cyrillic'] })
+const manrope = Manrope({ subsets: ['latin', 'cyrillic'], display: 'swap' })
 
 export const metadata: Metadata = {
-  title: 'ya300 — Библиотека курсов',
-  description: 'Платформа для обучения и управления курсами.',
+  title: 'Inquisitorium — Library',
+  description: 'Library Inquisitorium — курсы и подготовка к экзаменам.',
 }
 
 interface RootLayoutProps {
@@ -18,7 +19,8 @@ interface RootLayoutProps {
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="ru">
-      <body className={inter.className}>
+      <body className={manrope.className}>
+        <AnimatedBackground />
         <AppShell>{children}</AppShell>
       </body>
     </html>

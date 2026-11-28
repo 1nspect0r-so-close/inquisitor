@@ -151,7 +151,9 @@ export function LessonWorkspace({
       <section className="min-w-0 space-y-6">
         <section className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-slate-100">{lesson.title}</h1>
+            <h1 className="bg-gradient-to-r from-white via-slate-100 to-indigo-200 bg-clip-text text-2xl font-bold tracking-tight text-transparent">
+              {lesson.title}
+            </h1>
             <p className="mt-2 text-sm text-slate-400">
               {formatLessonDate(lesson.date)} · {lesson.time}
             </p>
@@ -165,7 +167,8 @@ export function LessonWorkspace({
               aria-hidden="true"
               className="mr-2"
               fill={isFavorite ? 'currentColor' : 'none'}
-              size={16}
+              size={18}
+              strokeWidth={1.5}
             />
             {isFavorite ? 'В избранном' : 'В избранное'}
           </Button>
@@ -192,9 +195,20 @@ export function LessonWorkspace({
                   type="button"
                 >
                   {isPlaying ? (
-                    <Pause aria-hidden="true" fill="currentColor" size={30} />
+                    <Pause
+                      aria-hidden="true"
+                      fill="currentColor"
+                      size={30}
+                      strokeWidth={1.5}
+                    />
                   ) : (
-                    <Play aria-hidden="true" className="ml-1" fill="currentColor" size={30} />
+                    <Play
+                      aria-hidden="true"
+                      className="ml-1"
+                      fill="currentColor"
+                      size={30}
+                      strokeWidth={1.5}
+                    />
                   )}
                 </button>
 
@@ -227,7 +241,7 @@ export function LessonWorkspace({
                         title="Громкость"
                         type="button"
                       >
-                        <Volume2 aria-hidden="true" size={18} />
+                        <Volume2 aria-hidden="true" size={18} strokeWidth={1.5} />
                       </button>
                       <button
                         aria-label="На весь экран"
@@ -235,7 +249,7 @@ export function LessonWorkspace({
                         title="На весь экран"
                         type="button"
                       >
-                        <Maximize aria-hidden="true" size={18} />
+                        <Maximize aria-hidden="true" size={18} strokeWidth={1.5} />
                       </button>
                     </div>
                   </div>
@@ -250,7 +264,12 @@ export function LessonWorkspace({
               rel="noreferrer"
               target="_blank"
             >
-              <ExternalLink aria-hidden="true" className="mr-2" size={18} />
+              <ExternalLink
+                aria-hidden="true"
+                className="mr-2"
+                size={18}
+                strokeWidth={1.5}
+              />
               Открыть видео
             </a>
           )}
@@ -272,6 +291,7 @@ export function LessonWorkspace({
                       aria-hidden="true"
                       className="shrink-0 text-blue-400"
                       size={20}
+                      strokeWidth={1.5}
                     />
                     <span className="truncate text-sm font-medium text-slate-200">
                       {material.name}
@@ -283,7 +303,7 @@ export function LessonWorkspace({
                       download={material.name}
                       href={material.url}
                     >
-                      <Download aria-hidden="true" size={16} />
+                      <Download aria-hidden="true" size={18} strokeWidth={1.5} />
                       Скачать
                     </a>
                     <a
@@ -293,7 +313,7 @@ export function LessonWorkspace({
                       rel="noreferrer"
                       target="_blank"
                     >
-                      <ExternalLink aria-hidden="true" size={16} />
+                      <ExternalLink aria-hidden="true" size={18} strokeWidth={1.5} />
                     </a>
                   </div>
                 </Card>
@@ -355,6 +375,7 @@ export function LessonWorkspace({
             <Search
               aria-hidden="true"
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+              strokeWidth={1.5}
             />
             <Input
               aria-label="Поиск по урокам"
@@ -403,7 +424,8 @@ export function LessonWorkspace({
                       <FileText
                         aria-hidden="true"
                         className="mt-1 shrink-0 text-slate-500"
-                        size={16}
+                        size={18}
+                        strokeWidth={1.5}
                       />
                     </Link>
                   </li>
@@ -415,7 +437,12 @@ export function LessonWorkspace({
               className="flex flex-col items-center justify-center gap-2 rounded-xl border border-slate-700/50 bg-slate-800/50 px-4 py-8 text-center"
               role="status"
             >
-              <SearchX aria-hidden="true" className="text-slate-400" size={24} />
+              <SearchX
+                aria-hidden="true"
+                className="text-slate-400"
+                size={24}
+                strokeWidth={1.5}
+              />
               <p className="text-sm font-medium text-slate-200">
                 Ничего не найдено
               </p>

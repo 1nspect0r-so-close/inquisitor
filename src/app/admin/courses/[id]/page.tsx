@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import { ArrowLeft, Plus, RefreshCw } from 'lucide-react'
+import { motion } from 'framer-motion'
+import { ArrowLeft, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { AdminLessonForm } from '../../../../components/features/AdminLessonForm'
 import { AdminModuleForm } from '../../../../components/features/AdminModuleForm'
 import { AdminCourseStudentsForm } from '../../../../components/features/AdminCourseStudentsForm'
@@ -13,6 +14,23 @@ import { Skeleton } from '../../../../components/ui/Skeleton'
 import { getSupabaseBrowserClient } from '../../../../lib/supabaseBrowser'
 import type { DbCourse, DbLesson, DbModule } from '../../../../lib/types'
 
+const listVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: { staggerChildren: 0.07, delayChildren: 0.04 },
+  },
+}
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 12 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.3, ease: 'easeOut' as const },
+  },
+}
+
 export default function AdminCoursePage() {
   const { id } = useParams<{ id: string }>()
   const [course, setCourse] = useState<DbCourse | null>(null)
@@ -21,8 +39,11 @@ export default function AdminCoursePage() {
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [isModuleFormOpen, setIsModuleFormOpen] = useState(false)
+  const [moduleToEdit, setModuleToEdit] = useState<DbModule | null>(null)
   const [isLessonFormOpen, setIsLessonFormOpen] = useState(false)
   const [isStudentFormOpen, setIsStudentFormOpen] = useState(false)
+  const [moduleDeleteError, setModuleDeleteError] = useState('')
+  const [deletingModuleId, setDeletingModuleId] = useState<string | null>(null)
 
   const refreshCourseData = useCallback(async () => {
     setLoadError('')
@@ -96,6 +117,48 @@ export default function AdminCoursePage() {
     void refreshCourseData()
   }, [refreshCourseData])
 
+  function closeModuleForm() {
+    setIsModuleFormOpen(false)
+    setModuleToEdit(null)
+  }
+
+  async function handleDeleteModule(module: DbModule) {
+    const confirmed = window.confirm(
+      `Удалить блок ${module.block_number ?? module.title}? Все уроки этого блока также будут удалены.`,
+    )
+    if (!confirmed) return
+
+    setModuleDeleteError('')
+    setDeletingModuleId(module.id)
+
+    try {
+      const { data, error } = await getSupabaseBrowserClient()
+        .from('modules')
+        .delete()
+        .eq('id', module.id)
+        .select('id')
+        .maybeSingle()
+
+      if (error) {
+        console.error('Failed to delete module:', error)
+        setModuleDeleteError(`Не удалось удалить блок: ${error.message}`)
+        return
+      }
+
+      if (!data) {
+        setModuleDeleteError('Блок не найден или у вас нет прав на его удаление.')
+        return
+      }
+
+      await refreshCourseData()
+    } catch (error) {
+      console.error('Failed to delete module:', error)
+      setModuleDeleteError('Не удалось связаться с Supabase. Попробуйте ещё раз.')
+    } finally {
+      setDeletingModuleId(null)
+    }
+  }
+
   const moduleTitleById = new Map(
     modules.map((module) => [module.id, module.title]),
   )
@@ -113,7 +176,7 @@ export default function AdminCoursePage() {
         className="inline-flex items-center gap-2 text-sm text-slate-400 transition-colors hover:text-slate-100"
         href="/admin"
       >
-        <ArrowLeft aria-hidden="true" size={16} />
+        <ArrowLeft aria-hidden="true" size={18} strokeWidth={1.5} />
         Все курсы
       </Link>
 
@@ -134,7 +197,7 @@ export default function AdminCoursePage() {
             size="sm"
             variant="outline"
           >
-            <RefreshCw aria-hidden="true" size={15} />
+            <RefreshCw aria-hidden="true" size={18} strokeWidth={1.5} />
             Повторить
           </Button>
         </Card>
@@ -151,13 +214,15 @@ export default function AdminCoursePage() {
                     .join(' · ') || 'Предмет не указан'}
                 </p>
             <div className="mt-1 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <h2 className="text-2xl font-bold text-slate-100">{course.title}</h2>
+              <h2 className="bg-gradient-to-r from-white via-slate-100 to-indigo-200 bg-clip-text text-2xl font-bold tracking-tight text-transparent">
+                {course.title}
+              </h2>
               <Button
                 className="gap-2 self-start sm:self-auto"
                 onClick={() => setIsStudentFormOpen(true)}
                 variant="outline"
               >
-                <Plus aria-hidden="true" size={17} />
+                <Plus aria-hidden="true" size={18} strokeWidth={1.5} />
                 Назначить учеников
               </Button>
             </div>
@@ -174,31 +239,88 @@ export default function AdminCoursePage() {
               <Button
                 className="gap-2 self-start sm:self-auto"
                 disabled={availableBlockNumbers.length === 0}
-                onClick={() => setIsModuleFormOpen(true)}
+                onClick={() => {
+                  setModuleToEdit(null)
+                  setIsModuleFormOpen(true)
+                }}
                 variant="outline"
               >
-                <Plus aria-hidden="true" size={17} />
+                <Plus aria-hidden="true" size={18} strokeWidth={1.5} />
                 {availableBlockNumbers.length > 0
                   ? 'Добавить блок'
                   : 'Созданы все 8 блоков'}
               </Button>
             </div>
+            {moduleDeleteError && (
+              <p className="text-sm text-red-300" role="alert">
+                {moduleDeleteError}
+              </p>
+            )}
             {modules.length > 0 ? (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <motion.div
+                animate="visible"
+                className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+                initial="hidden"
+                variants={listVariants}
+              >
                 {modules.map((module) => (
-                  <div
-                    className="rounded-lg border border-slate-700 bg-slate-900/50 p-4"
+                  <motion.div
+                    className="group flex items-start justify-between gap-3 rounded-lg border border-slate-700 bg-slate-900/50 p-4 transition-all duration-300 hover:-translate-y-1 hover:border-slate-600 hover:shadow-[0_8px_30px_rgb(0,0,0,0.12)]"
                     key={module.id}
+                    variants={itemVariants}
                   >
-                    <p className="font-medium text-slate-100">
-                      Блок {module.block_number ?? '—'}
-                    </p>
-                    <p className="mt-1 text-sm text-slate-400">
-                      {module.lessons_count} уроков · {module.status}
-                    </p>
-                  </div>
+                    <div className="min-w-0">
+                      <p className="font-medium text-slate-100">
+                        Блок {module.block_number ?? '—'}
+                      </p>
+                      <p className="mt-1 text-sm text-slate-400">
+                        {module.lessons_count} уроков · {module.status}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 gap-2">
+                      <Button
+                        aria-label={`Редактировать блок ${module.block_number ?? module.title}`}
+                        className="group hover:border-indigo-400/50"
+                        disabled={deletingModuleId !== null}
+                        onClick={() => {
+                          setModuleToEdit(module)
+                          setIsModuleFormOpen(true)
+                        }}
+                        size="sm"
+                        title="Редактировать блок"
+                        variant="outline"
+                      >
+                        <Pencil
+                          aria-hidden="true"
+                          className="transition-colors group-hover:text-indigo-300"
+                          size={18}
+                          strokeWidth={1.5}
+                        />
+                      </Button>
+                      <Button
+                        aria-label={`Удалить блок ${module.block_number ?? module.title}`}
+                        className="group hover:border-red-400/50"
+                        disabled={deletingModuleId !== null}
+                        onClick={() => void handleDeleteModule(module)}
+                        size="sm"
+                        title={
+                          deletingModuleId === module.id
+                            ? 'Удаление...'
+                            : 'Удалить блок'
+                        }
+                        variant="outline"
+                      >
+                        <Trash2
+                          aria-hidden="true"
+                          className="transition-colors group-hover:text-red-400"
+                          size={18}
+                          strokeWidth={1.5}
+                        />
+                      </Button>
+                    </div>
+                  </motion.div>
                 ))}
-              </div>
+              </motion.div>
             ) : (
               <p className="rounded-lg border border-dashed border-slate-700 px-4 py-6 text-center text-sm text-slate-400">
                 Пока нет блоков. Создайте блок, чтобы добавить в него уроки.
@@ -219,7 +341,7 @@ export default function AdminCoursePage() {
                 disabled={modules.length === 0}
                 onClick={() => setIsLessonFormOpen(true)}
               >
-                <Plus aria-hidden="true" size={17} />
+                <Plus aria-hidden="true" size={18} strokeWidth={1.5} />
                 Добавить урок
               </Button>
             </div>
@@ -268,7 +390,9 @@ export default function AdminCoursePage() {
         <AdminModuleForm
           availableBlockNumbers={availableBlockNumbers}
           courseId={course.id}
-          onClose={() => setIsModuleFormOpen(false)}
+          initialModule={moduleToEdit ?? undefined}
+          key={moduleToEdit?.id ?? 'new-module'}
+          onClose={closeModuleForm}
           onSaved={refreshCourseData}
         />
       )}

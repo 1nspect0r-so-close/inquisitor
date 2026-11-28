@@ -21,38 +21,49 @@ export function Header({ isSidebarOpen, onMenuClick }: HeaderProps) {
   const [logoutError, setLogoutError] = useState('')
 
   useEffect(() => {
-    const supabase = getSupabaseBrowserClient()
     let isMounted = true
     let receivedAuthEvent = false
+    let unsubscribe: (() => void) | undefined
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      receivedAuthEvent = true
-      setUserEmail(session?.user.email ?? null)
-      setIsLoadingUser(false)
-    })
+    void Promise.resolve()
+      .then(() => getSupabaseBrowserClient())
+      .then((supabase) => {
+        if (!isMounted) return
 
-    void supabase.auth
-      .getSession()
-      .then(({ data, error }) => {
-        if (!isMounted || receivedAuthEvent) return
-        if (error) {
-          console.error('Failed to read the current Supabase session:', error)
-        }
-        setUserEmail(data.session?.user.email ?? null)
-        setIsLoadingUser(false)
+        const {
+          data: { subscription },
+        } = supabase.auth.onAuthStateChange((_event, session) => {
+          receivedAuthEvent = true
+          setUserEmail(session?.user.email ?? null)
+          setIsLoadingUser(false)
+        })
+        unsubscribe = () => subscription.unsubscribe()
+
+        return supabase.auth.getSession().then(({ data, error }) => {
+          if (!isMounted || receivedAuthEvent) return
+          if (error) {
+            console.error(
+              '[Supabase Error] Failed to read the current session:',
+              error,
+            )
+          }
+          setUserEmail(data.session?.user.email ?? null)
+          setIsLoadingUser(false)
+        })
       })
       .catch((error: unknown) => {
         if (!isMounted || receivedAuthEvent) return
-        console.error('Failed to read the current Supabase session:', error)
+        console.error(
+          '[Supabase Error] Header auth initialization failed:',
+          error,
+        )
         setUserEmail(null)
         setIsLoadingUser(false)
       })
 
     return () => {
       isMounted = false
-      subscription.unsubscribe()
+      unsubscribe?.()
     }
   }, [])
 
@@ -63,7 +74,7 @@ export function Header({ isSidebarOpen, onMenuClick }: HeaderProps) {
     try {
       const { error } = await getSupabaseBrowserClient().auth.signOut()
       if (error) {
-        console.error('Failed to sign out:', error)
+        console.error('[Supabase Error] Sign-out failed:', error)
         setLogoutError(error.message)
         return
       }
@@ -71,7 +82,7 @@ export function Header({ isSidebarOpen, onMenuClick }: HeaderProps) {
       router.replace('/login')
       router.refresh()
     } catch (error) {
-      console.error('Failed to sign out:', error)
+      console.error('[Supabase Error] Sign-out failed:', error)
       setLogoutError(
         error instanceof Error ? error.message : 'Не удалось выйти из аккаунта.',
       )
@@ -82,15 +93,15 @@ export function Header({ isSidebarOpen, onMenuClick }: HeaderProps) {
 
   return (
     <header
-      className={`relative flex h-16 items-center justify-between border-b border-slate-800 bg-slate-950/80 px-4 backdrop-blur sm:px-6 ${
+      className={`sticky top-0 z-20 flex h-16 items-center justify-between border-b border-white/10 bg-slate-950/70 px-4 backdrop-blur-xl sm:px-6 ${
         isSidebarOpen ? 'z-[60]' : ''
       }`}
     >
       <Link
-        className="text-xl font-bold tracking-tight text-slate-100"
+        className="bg-gradient-to-r from-indigo-300 via-sky-300 to-cyan-300 bg-clip-text font-serif text-xl font-bold tracking-wide text-transparent"
         href="/"
       >
-        ya300
+        Inquisitorium
       </Link>
 
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
@@ -115,7 +126,7 @@ export function Header({ isSidebarOpen, onMenuClick }: HeaderProps) {
               size="sm"
               variant="outline"
             >
-              <LogOut aria-hidden="true" size={15} />
+              <LogOut aria-hidden="true" size={18} strokeWidth={1.5} />
               <span className="hidden sm:inline">
                 {isSigningOut ? 'Выход...' : 'Выйти'}
               </span>
@@ -136,7 +147,7 @@ export function Header({ isSidebarOpen, onMenuClick }: HeaderProps) {
           title="Тема оформления"
           variant="ghost"
         >
-          <Sun aria-hidden="true" className="size-4" />
+          <Sun aria-hidden="true" size={18} strokeWidth={1.5} />
         </Button>
         <Button
           aria-controls="primary-sidebar"
@@ -158,9 +169,9 @@ export function Header({ isSidebarOpen, onMenuClick }: HeaderProps) {
               transition={{ duration: 0.15 }}
             >
               {isSidebarOpen ? (
-                <X aria-hidden="true" size={20} />
+                <X aria-hidden="true" size={18} strokeWidth={1.5} />
               ) : (
-                <Menu aria-hidden="true" size={20} />
+                <Menu aria-hidden="true" size={18} strokeWidth={1.5} />
               )}
             </motion.span>
           </AnimatePresence>

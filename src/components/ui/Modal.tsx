@@ -37,7 +37,7 @@ export function Modal({
       {isOpen && (
         <motion.div
           animate={{ opacity: 1 }}
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-4 backdrop-blur-md"
           exit={{ opacity: 0 }}
           initial={{ opacity: 0 }}
           onClick={(event) => {
@@ -50,7 +50,7 @@ export function Modal({
             aria-label={ariaLabel ?? title ?? 'Dialog'}
             aria-modal="true"
             className={cn(
-              'w-full max-w-lg rounded-xl border border-slate-700 bg-[#1e293b] p-6 text-slate-100 shadow-2xl',
+              'w-full max-w-lg rounded-2xl border border-white/10 bg-slate-950/70 p-6 text-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.22)] backdrop-blur-xl',
               className,
             )}
             exit={{ opacity: 0, scale: 0.92 }}

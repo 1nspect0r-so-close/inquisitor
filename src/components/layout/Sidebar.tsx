@@ -48,10 +48,10 @@ function SidebarPanel({
     <>
       <div className="flex h-16 items-center justify-between border-b border-slate-800 px-4 md:px-6">
         <Link
-          className="text-xs font-bold tracking-[0.12em] text-slate-100 md:text-sm md:tracking-[0.16em]"
+          className="bg-gradient-to-r from-indigo-300 to-cyan-300 bg-clip-text font-serif text-xs font-semibold tracking-wide text-transparent md:text-sm"
           href="/"
         >
-          БИБЛИОТЕКА КУРСОВ
+          Library Inquisitorium
         </Link>
         <Button
           aria-label="Закрыть меню"
@@ -59,7 +59,7 @@ function SidebarPanel({
           onClick={onClose}
           variant="ghost"
         >
-          <X aria-hidden="true" size={18} />
+          <X aria-hidden="true" size={18} strokeWidth={1.5} />
         </Button>
       </div>
 
@@ -71,7 +71,7 @@ function SidebarPanel({
             <Link
               aria-current={isActive ? 'page' : undefined}
               className={cn(
-                'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200 hover:scale-[1.01]',
+                'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_8px_30px_rgb(0,0,0,0.12)]',
                 isActive
                   ? 'bg-blue-500/15 text-blue-400'
                   : 'text-slate-400 hover:bg-slate-900 hover:text-slate-100',
@@ -80,7 +80,7 @@ function SidebarPanel({
               key={href}
               onClick={onClose}
             >
-              <Icon aria-hidden="true" size={18} />
+              <Icon aria-hidden="true" size={18} strokeWidth={1.5} />
               {label}
             </Link>
           )
@@ -88,11 +88,11 @@ function SidebarPanel({
 
         <button
           aria-haspopup="dialog"
-          className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-400 transition-all duration-200 hover:scale-[1.01] hover:bg-slate-900 hover:text-slate-100"
+          className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-400 transition-all duration-300 hover:-translate-y-0.5 hover:bg-slate-900 hover:text-slate-100 hover:shadow-[0_8px_30px_rgb(0,0,0,0.12)]"
           onClick={onOpenCatalog}
           type="button"
         >
-          <ShoppingBag aria-hidden="true" size={18} />
+          <ShoppingBag aria-hidden="true" size={18} strokeWidth={1.5} />
           Каталог
         </button>
 
@@ -103,7 +103,7 @@ function SidebarPanel({
             <Link
               aria-current={isActive ? 'page' : undefined}
               className={cn(
-                'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200 hover:scale-[1.01]',
+                'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_8px_30px_rgb(0,0,0,0.12)]',
                 isActive
                   ? 'bg-blue-500/15 text-blue-400'
                   : 'text-slate-400 hover:bg-slate-900 hover:text-slate-100',
@@ -112,7 +112,7 @@ function SidebarPanel({
               key={href}
               onClick={onClose}
             >
-              <Icon aria-hidden="true" size={18} />
+              <Icon aria-hidden="true" size={18} strokeWidth={1.5} />
               {label}
             </Link>
           )
@@ -186,7 +186,11 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
               href={href}
               key={href}
             >
-              <Icon aria-hidden="true" size={20} strokeWidth={isActive ? 2.2 : 1.8} />
+              <Icon
+                aria-hidden="true"
+                size={18}
+                strokeWidth={isActive ? 1.8 : 1.5}
+              />
               <span>{label}</span>
             </Link>
           )

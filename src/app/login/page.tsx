@@ -41,7 +41,7 @@ export default function LoginPage() {
       })
 
       if (error) {
-        console.error('Supabase sign-in failed:', error)
+        console.error('[Supabase Error] Sign-in failed:', error)
         setErrorMessage(error.message)
         return
       }
@@ -49,7 +49,7 @@ export default function LoginPage() {
       router.replace(getLoginDestination())
       router.refresh()
     } catch (error) {
-      console.error('Supabase sign-in failed:', error)
+      console.error('[Supabase Error] Sign-in failed:', error)
       setErrorMessage(
         error instanceof Error ? error.message : 'Не удалось выполнить вход.',
       )
@@ -61,8 +61,12 @@ export default function LoginPage() {
   return (
     <section className="flex flex-1 items-center justify-center py-10">
       <Card className="w-full max-w-md border-slate-700/60 bg-slate-800/60 p-6 shadow-2xl sm:p-8">
-        <p className="text-sm font-semibold text-indigo-300">YA300 · АККАУНТ</p>
-        <h1 className="mt-2 text-2xl font-bold text-slate-100">Войти</h1>
+        <p className="font-serif text-sm font-semibold tracking-wide text-indigo-300">
+          INQUISITORIUM · АККАУНТ
+        </p>
+        <h1 className="mt-2 bg-gradient-to-r from-white via-slate-100 to-indigo-200 bg-clip-text text-2xl font-bold tracking-tight text-transparent">
+          Войти
+        </h1>
         <p className="mt-2 text-sm text-slate-400">
           Войдите, чтобы открыть свои курсы и панель управления.
         </p>

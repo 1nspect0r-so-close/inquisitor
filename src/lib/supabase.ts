@@ -8,9 +8,11 @@ export async function getSupabaseClient(): Promise<SupabaseClient> {
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
   if (!supabaseUrl || !supabaseAnonKey) {
-    throw new Error(
+    const error = new Error(
       'Supabase is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.',
     )
+    console.error('[Supabase Error] Server client configuration failed:', error)
+    throw error
   }
 
   const cookieStore = await cookies()
@@ -26,7 +28,7 @@ export async function getSupabaseClient(): Promise<SupabaseClient> {
             cookieStore.set(name, value, options)
           })
         } catch {
-          // Server Components cannot write cookies; middleware refreshes sessions.
+          // Server Components cannot write cookies; the proxy refreshes sessions.
         }
       },
     },

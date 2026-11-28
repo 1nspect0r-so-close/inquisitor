@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ArrowUpRight, Plus, RefreshCw } from 'lucide-react'
+import { motion } from 'framer-motion'
+import { ArrowUpRight, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { AdminCourseForm } from '../../components/features/AdminCourseForm'
 import { CourseIcon } from '../../components/features/CourseIcon'
 import { Button } from '../../components/ui/Button'
@@ -11,11 +12,31 @@ import { Skeleton } from '../../components/ui/Skeleton'
 import type { DbCourse } from '../../lib/types'
 import { getSupabaseBrowserClient } from '../../lib/supabaseBrowser'
 
+const listVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: { staggerChildren: 0.055, delayChildren: 0.04 },
+  },
+}
+
+const rowVariants = {
+  hidden: { opacity: 0, y: 12 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.3, ease: 'easeOut' as const },
+  },
+}
+
 export default function AdminDashboardPage() {
   const [courses, setCourses] = useState<DbCourse[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [isCourseFormOpen, setIsCourseFormOpen] = useState(false)
+  const [courseToEdit, setCourseToEdit] = useState<DbCourse | null>(null)
+  const [deleteError, setDeleteError] = useState('')
+  const [deletingCourseId, setDeletingCourseId] = useState<string | null>(null)
 
   const refreshCourses = useCallback(async () => {
     setLoadError('')
@@ -47,18 +68,67 @@ export default function AdminDashboardPage() {
     void refreshCourses()
   }, [refreshCourses])
 
+  function closeCourseForm() {
+    setIsCourseFormOpen(false)
+    setCourseToEdit(null)
+  }
+
+  async function handleDeleteCourse(course: DbCourse) {
+    const confirmed = window.confirm(
+      `Удалить курс «${course.title}»? Все его блоки, уроки и назначения ученикам также будут удалены.`,
+    )
+    if (!confirmed) return
+
+    setDeleteError('')
+    setDeletingCourseId(course.id)
+
+    try {
+      const { data, error } = await getSupabaseBrowserClient()
+        .from('courses')
+        .delete()
+        .eq('id', course.id)
+        .select('id')
+        .maybeSingle()
+
+      if (error) {
+        console.error('Failed to delete course:', error)
+        setDeleteError(`Не удалось удалить курс: ${error.message}`)
+        return
+      }
+
+      if (!data) {
+        setDeleteError('Курс не найден или у вас нет прав на его удаление.')
+        return
+      }
+
+      setCourses((currentCourses) =>
+        currentCourses.filter((currentCourse) => currentCourse.id !== course.id),
+      )
+    } catch (error) {
+      console.error('Failed to delete course:', error)
+      setDeleteError('Не удалось связаться с Supabase. Попробуйте ещё раз.')
+    } finally {
+      setDeletingCourseId(null)
+    }
+  }
+
   return (
     <section className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm text-slate-400">Управление содержимым</p>
-          <h2 className="mt-1 text-xl font-semibold text-slate-100">Курсы</h2>
+          <h2 className="mt-1 bg-gradient-to-r from-white via-slate-100 to-indigo-200 bg-clip-text text-xl font-bold tracking-tight text-transparent">
+            Курсы
+          </h2>
         </div>
         <Button
           className="gap-2 self-start sm:self-auto"
-          onClick={() => setIsCourseFormOpen(true)}
+          onClick={() => {
+            setCourseToEdit(null)
+            setIsCourseFormOpen(true)
+          }}
         >
-          <Plus aria-hidden="true" size={18} />
+          <Plus aria-hidden="true" size={18} strokeWidth={1.5} />
           Добавить курс
         </Button>
       </div>
@@ -74,9 +144,17 @@ export default function AdminDashboardPage() {
             size="sm"
             variant="outline"
           >
-            <RefreshCw aria-hidden="true" size={15} />
+            <RefreshCw aria-hidden="true" size={18} strokeWidth={1.5} />
             Повторить
           </Button>
+        </Card>
+      )}
+
+      {deleteError && (
+        <Card className="border-red-500/30">
+          <p className="text-sm text-red-300" role="alert">
+            {deleteError}
+          </p>
         </Card>
       )}
 
@@ -104,9 +182,18 @@ export default function AdminDashboardPage() {
                   <th className="px-5 py-4 text-right font-medium">Действия</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800">
+              <motion.tbody
+                animate="visible"
+                className="divide-y divide-slate-800"
+                initial="hidden"
+                variants={listVariants}
+              >
                 {courses.map((course) => (
-                  <tr className="transition-colors hover:bg-slate-900/40" key={course.id}>
+                  <motion.tr
+                    className="transition-colors hover:bg-slate-900/40"
+                    key={course.id}
+                    variants={rowVariants}
+                  >
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
                         <CourseIcon
@@ -149,18 +236,59 @@ export default function AdminDashboardPage() {
                         ? new Date(course.created_at).toLocaleDateString('ru-RU')
                         : '—'}
                     </td>
-                    <td className="px-5 py-4 text-right">
-                      <Link
-                        className="inline-flex items-center gap-2 rounded-lg border border-slate-600 px-3 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-indigo-400/50 hover:bg-indigo-500/10"
-                        href={`/admin/courses/${course.id}`}
-                      >
-                        Управление уроками
-                        <ArrowUpRight aria-hidden="true" size={15} />
-                      </Link>
+                    <td className="px-5 py-4">
+                      <div className="flex flex-wrap items-center justify-end gap-2">
+                        <Button
+                          aria-label={`Редактировать курс ${course.title}`}
+                          className="group hover:border-indigo-400/50"
+                          disabled={deletingCourseId !== null}
+                          onClick={() => {
+                            setCourseToEdit(course)
+                            setIsCourseFormOpen(true)
+                          }}
+                          size="sm"
+                          title="Редактировать"
+                          variant="outline"
+                        >
+                          <Pencil
+                            aria-hidden="true"
+                            className="transition-colors group-hover:text-indigo-300"
+                            size={18}
+                            strokeWidth={1.5}
+                          />
+                        </Button>
+                        <Button
+                          aria-label={`Удалить курс ${course.title}`}
+                          className="group hover:border-red-400/50"
+                          disabled={deletingCourseId !== null}
+                          onClick={() => void handleDeleteCourse(course)}
+                          size="sm"
+                          title={
+                            deletingCourseId === course.id
+                              ? 'Удаление...'
+                              : 'Удалить'
+                          }
+                          variant="outline"
+                        >
+                          <Trash2
+                            aria-hidden="true"
+                            className="transition-colors group-hover:text-red-400"
+                            size={18}
+                            strokeWidth={1.5}
+                          />
+                        </Button>
+                        <Link
+                          className="inline-flex items-center gap-2 rounded-lg border border-slate-600 px-3 py-2 text-xs font-medium text-slate-200 transition-all duration-300 hover:-translate-y-0.5 hover:border-indigo-400/50 hover:bg-indigo-500/10 hover:shadow-[0_8px_30px_rgb(0,0,0,0.12)]"
+                          href={`/admin/courses/${course.id}`}
+                        >
+                          Управление уроками
+                          <ArrowUpRight aria-hidden="true" size={18} strokeWidth={1.5} />
+                        </Link>
+                      </div>
                     </td>
-                  </tr>
+                  </motion.tr>
                 ))}
-              </tbody>
+              </motion.tbody>
             </table>
           </div>
         ) : (
@@ -175,7 +303,9 @@ export default function AdminDashboardPage() {
 
       {isCourseFormOpen && (
         <AdminCourseForm
-          onClose={() => setIsCourseFormOpen(false)}
+          initialCourse={courseToEdit ?? undefined}
+          key={courseToEdit?.id ?? 'new-course'}
+          onClose={closeCourseForm}
           onSaved={refreshCourses}
         />
       )}

@@ -92,7 +92,9 @@ export default async function CoursePage({ params }: CoursePageProps) {
         />
 
         <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-bold text-slate-100">{course.title}</h1>
+          <h1 className="bg-gradient-to-r from-white via-slate-100 to-indigo-200 bg-clip-text text-2xl font-bold tracking-tight text-transparent">
+            {course.title}
+          </h1>
           <p className="mt-2 text-slate-400">{course.teacher}</p>
           {course.tags.length > 0 && (
             <div className="mt-4 flex flex-wrap gap-2">

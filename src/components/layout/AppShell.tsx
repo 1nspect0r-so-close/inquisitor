@@ -57,7 +57,7 @@ export function AppShell({ children }: AppShellProps) {
   }, [])
 
   return (
-    <div className="flex min-h-screen bg-slate-950 text-slate-100">
+    <div className="flex min-h-screen text-slate-100">
       <Sidebar
         isOpen={isSidebarOpen}
         onClose={() => setIsSidebarOpen(false)}
@@ -83,6 +83,11 @@ export function AppShell({ children }: AppShellProps) {
         <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col p-4 pb-24 sm:p-6 sm:pb-24 md:pb-6">
           {children}
         </main>
+        <footer className="border-t border-slate-800/80 px-4 py-4 pb-24 text-center text-xs text-slate-500 md:pb-5">
+          <span className="bg-gradient-to-r from-indigo-300 to-cyan-300 bg-clip-text font-serif text-sm font-semibold tracking-wide text-transparent">
+            Library Inquisitorium
+          </span>
+        </footer>
       </div>
     </div>
   )

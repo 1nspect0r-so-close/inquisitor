@@ -32,7 +32,7 @@ export function CourseCard({ course, onHide }: CourseCardProps) {
       >
         <Card
           className={cn(
-            'relative h-full min-h-44 overflow-hidden border-slate-700/50 bg-slate-800/50 backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:scale-105 hover:border-indigo-500/50 hover:bg-slate-800/50 hover:shadow-xl hover:z-10',
+            'relative h-full min-h-44 overflow-hidden border-slate-700/50 bg-slate-800/50 backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-indigo-500/50 hover:bg-slate-800/50 hover:shadow-[0_8px_30px_rgb(0,0,0,0.12)] hover:z-10',
             'pb-14',
           )}
         >
@@ -88,7 +88,8 @@ export function CourseCard({ course, onHide }: CourseCardProps) {
         <Star
           aria-hidden="true"
           fill={isFavorite ? 'currentColor' : 'none'}
-          size={16}
+          size={18}
+          strokeWidth={1.5}
         />
       </Button>
 

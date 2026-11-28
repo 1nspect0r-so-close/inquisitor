@@ -81,7 +81,9 @@ export default function FavoritesPage() {
 
   return (
     <section className="flex flex-1 flex-col gap-6">
-      <h1 className="text-2xl font-bold text-slate-100">Избранное</h1>
+      <h1 className="bg-gradient-to-r from-white via-slate-100 to-indigo-200 bg-clip-text text-2xl font-bold tracking-tight text-transparent">
+        Избранное
+      </h1>
 
       {!isLoaded || isLoading ? (
         <p className="py-12 text-center text-sm text-slate-400" role="status">
@@ -126,11 +128,16 @@ export default function FavoritesPage() {
                     </Link>
                     <button
                       aria-label={`Убрать урок «${lesson.title}» из избранного`}
-                      className="shrink-0 rounded-lg p-2 text-indigo-300 transition-colors hover:bg-slate-700"
+                      className="shrink-0 rounded-lg p-2 text-indigo-300 transition-all duration-300 hover:-translate-y-0.5 hover:bg-slate-700 hover:shadow-[0_8px_30px_rgb(0,0,0,0.12)]"
                       onClick={() => toggleFavorite(lesson.id)}
                       type="button"
                     >
-                      <Star aria-hidden="true" fill="currentColor" size={18} />
+                      <Star
+                        aria-hidden="true"
+                        fill="currentColor"
+                        size={18}
+                        strokeWidth={1.5}
+                      />
                     </button>
                   </Card>
                 ))}

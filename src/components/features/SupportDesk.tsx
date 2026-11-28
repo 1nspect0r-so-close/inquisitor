@@ -152,7 +152,7 @@ export function SupportDesk() {
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
       <section className="space-y-5">
-        <h1 className="text-2xl font-bold text-slate-100">
+        <h1 className="bg-gradient-to-r from-white via-slate-100 to-indigo-200 bg-clip-text text-2xl font-bold tracking-tight text-transparent">
           Расскажите, чем мы можем помочь
         </h1>
 
@@ -274,7 +274,12 @@ export function SupportDesk() {
                 type="button"
                 variant="outline"
               >
-                <Paperclip aria-hidden="true" className="mr-2" size={16} />
+                <Paperclip
+                  aria-hidden="true"
+                  className="mr-2"
+                  size={18}
+                  strokeWidth={1.5}
+                />
                 Прикрепить
               </Button>
 
@@ -308,7 +313,7 @@ export function SupportDesk() {
 
       <section className="space-y-5">
         <div className="flex items-center justify-between gap-4">
-          <h2 className="text-2xl font-bold text-slate-100">
+          <h2 className="bg-gradient-to-r from-white via-slate-100 to-indigo-200 bg-clip-text text-2xl font-bold tracking-tight text-transparent">
             История обращений
           </h2>
           <Button
@@ -316,7 +321,12 @@ export function SupportDesk() {
             size="sm"
             variant="outline"
           >
-            <Plus aria-hidden="true" className="mr-1" size={16} />
+            <Plus
+              aria-hidden="true"
+              className="mr-1"
+              size={18}
+              strokeWidth={1.5}
+            />
             Новое
           </Button>
         </div>
@@ -353,7 +363,12 @@ export function SupportDesk() {
             role="status"
             transition={{ duration: 0.2 }}
           >
-            <CheckCircle2 aria-hidden="true" className="text-emerald-400" size={18} />
+            <CheckCircle2
+              aria-hidden="true"
+              className="text-emerald-400"
+              size={18}
+              strokeWidth={1.5}
+            />
             Обращение успешно отправлено
           </motion.div>
         )}

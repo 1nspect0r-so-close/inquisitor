@@ -128,7 +128,7 @@ export function AdminCourseStudentsForm({
             <div className="max-h-72 space-y-2 overflow-y-auto">
               {students.map((student) => (
                 <label
-                  className="flex cursor-pointer items-center gap-3 rounded-lg border border-slate-700 bg-slate-900/60 p-3 transition-colors hover:border-indigo-400/50"
+                  className="flex cursor-pointer items-center gap-3 rounded-lg border border-slate-700 bg-slate-900/60 p-3 transition-all duration-300 hover:-translate-y-0.5 hover:border-indigo-400/50 hover:shadow-[0_8px_30px_rgb(0,0,0,0.12)]"
                   key={student.id}
                 >
                   <input
