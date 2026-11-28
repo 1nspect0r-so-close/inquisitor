@@ -6,7 +6,8 @@ import type { DbCourse } from '../../../lib/types'
 export const dynamic = 'force-dynamic'
 
 export async function GET() {
-  const { data, error } = await getSupabaseClient()
+  const supabase = await getSupabaseClient()
+  const { data, error } = await supabase
     .from('courses')
     .select('*')
 

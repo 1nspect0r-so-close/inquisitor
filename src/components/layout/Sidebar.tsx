@@ -5,10 +5,8 @@ import { AnimatePresence, motion } from 'framer-motion'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
-  ArrowUpRight,
   LayoutGrid,
   LifeBuoy,
-  LogOut,
   ShoppingBag,
   Star,
   X,
@@ -152,49 +150,11 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             id="primary-sidebar"
             transition={{ duration: 0.2, ease: 'easeOut' }}
           >
-            <div className="flex h-16 items-center justify-between border-b border-slate-800 px-5">
-              <span className="text-sm font-semibold text-slate-100">
-                Быстрый доступ
-              </span>
-              <Button
-                aria-label="Закрыть меню"
-                className="h-9 w-9 p-0"
-                onClick={onClose}
-                variant="ghost"
-              >
-                <X aria-hidden="true" size={18} />
-              </Button>
-            </div>
-
-            <div className="flex flex-1 flex-col gap-5 p-5">
-              <div className="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-                <div
-                  aria-hidden="true"
-                  className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-500/20 font-semibold text-blue-300"
-                >
-                  I
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate font-medium text-slate-100">inspector</p>
-                  <p className="text-xs text-slate-400">Ученик</p>
-                </div>
-              </div>
-
-              <Button
-                className="w-full justify-start gap-3"
-                onClick={handleOpenCatalog}
-                variant="outline"
-              >
-                <ShoppingBag aria-hidden="true" size={18} />
-                Открыть каталог
-                <ArrowUpRight aria-hidden="true" className="ml-auto" size={16} />
-              </Button>
-
-              <Button className="mt-auto w-full justify-start gap-3" variant="ghost">
-                <LogOut aria-hidden="true" size={18} />
-                Выйти
-              </Button>
-            </div>
+            <SidebarPanel
+              onClose={onClose}
+              onOpenCatalog={handleOpenCatalog}
+              pathname={pathname}
+            />
           </motion.aside>
         )}
       </AnimatePresence>

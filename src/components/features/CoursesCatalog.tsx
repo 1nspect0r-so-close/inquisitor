@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Search, SearchX } from 'lucide-react'
+import Link from 'next/link'
 import { CourseCard } from './CourseCard'
 import { Input } from '../ui/Input'
 import type { Course } from '../../lib/types'
@@ -10,12 +11,14 @@ interface CoursesCatalogProps {
   courses: Course[]
   emptyTitle?: string
   emptyDescription?: string
+  emptyAction?: { href: string; label: string }
 }
 
 export function CoursesCatalog({
   courses,
   emptyTitle = 'Ничего не найдено',
   emptyDescription = 'Попробуйте изменить поисковый запрос.',
+  emptyAction,
 }: CoursesCatalogProps) {
   const [searchQuery, setSearchQuery] = useState('')
   const [hiddenCourseIds, setHiddenCourseIds] = useState<string[]>([])
@@ -75,6 +78,14 @@ export function CoursesCatalog({
               ? emptyDescription
               : 'Попробуйте изменить поисковый запрос.'}
           </p>
+          {courses.length === 0 && emptyAction && (
+            <Link
+              className="mt-5 inline-flex items-center justify-center rounded-lg bg-indigo-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-400"
+              href={emptyAction.href}
+            >
+              {emptyAction.label}
+            </Link>
+          )}
         </div>
       )}
     </section>

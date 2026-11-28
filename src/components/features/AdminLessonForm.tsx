@@ -112,13 +112,10 @@ export function AdminLessonForm({
           return
         }
 
-        const { data: publicUrlData } = supabase.storage
-          .from('materials')
-          .getPublicUrl(storagePath, { download: file.name })
-
         uploadedMaterials.push({
           name: file.name,
-          url: publicUrlData.publicUrl,
+          url: '',
+          storage_path: storagePath,
         })
       }
 

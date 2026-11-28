@@ -1,31 +1,58 @@
 import { CoursesCatalog } from '../components/features/CoursesCatalog'
 import { getSupabaseClient } from '../lib/supabase'
 import { mapDbCourse } from '../lib/supabaseMappers'
-import { selectedStudentCookieName } from '../lib/studentSelection'
 import type { DbCourse } from '../lib/types'
-import { cookies } from 'next/headers'
 
 export const dynamic = 'force-dynamic'
 
 export default async function MyCoursesPage() {
-  const cookieStore = await cookies()
-  const selectedStudentId = cookieStore.get(selectedStudentCookieName)?.value
+  const supabase = await getSupabaseClient()
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser()
 
-  if (!selectedStudentId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(selectedStudentId)) {
+  if (userError && userError.name !== 'AuthSessionMissingError') {
+    console.error('Failed to validate the current user:', userError)
+    throw new Error('Не удалось проверить аккаунт.')
+  }
+
+  if (!user) {
     return (
       <CoursesCatalog
         courses={[]}
-        emptyDescription="Выберите ученика в меню сверху, чтобы увидеть назначенные ему курсы."
-        emptyTitle="Сначала выберите ученика"
+        emptyAction={{ href: '/login', label: 'Войти' }}
+        emptyDescription="Пожалуйста, войдите в аккаунт, чтобы увидеть ваши курсы."
+        emptyTitle="Войти в аккаунт"
       />
     )
   }
 
-  const supabase = getSupabaseClient()
+  const { data: student, error: studentError } = await supabase
+    .from('students')
+    .select('id')
+    .eq('auth_id', user.id)
+    .maybeSingle()
+
+  if (studentError) {
+    console.error('Failed to find the student profile:', studentError)
+    throw new Error('Не удалось загрузить профиль ученика.')
+  }
+
+  if (!student) {
+    return (
+      <CoursesCatalog
+        courses={[]}
+        emptyDescription="Попросите администратора назначить вам курсы."
+        emptyTitle="У вас пока нет назначенных курсов"
+      />
+    )
+  }
+
   const { data: assignments, error: assignmentsError } = await supabase
     .from('student_courses')
     .select('course_id')
-    .eq('student_id', selectedStudentId)
+    .eq('student_id', student.id)
 
   if (assignmentsError) {
     console.error('Failed to load student course assignments:', assignmentsError)
@@ -38,7 +65,7 @@ export default async function MyCoursesPage() {
       <CoursesCatalog
         courses={[]}
         emptyDescription="Попросите преподавателя назначить вам курсы."
-        emptyTitle="Пока нет назначенных курсов"
+        emptyTitle="У вас пока нет назначенных курсов"
       />
     )
   }

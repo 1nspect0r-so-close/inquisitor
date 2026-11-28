@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic'
 
 export async function GET(_request: Request, { params }: RouteContext) {
   const { id } = await params
-  const supabase = getSupabaseClient()
+  const supabase = await getSupabaseClient()
   const { data: courseData, error: courseError } = await supabase
     .from('courses')
     .select('*')

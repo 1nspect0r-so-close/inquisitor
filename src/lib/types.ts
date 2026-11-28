@@ -31,8 +31,10 @@ export interface DbCourse {
 
 export interface DbStudent {
   id: string
+  auth_id: string
   name: string
   email: string
+  role: 'student' | 'admin'
 }
 
 export interface DbModule {
@@ -71,6 +73,7 @@ export interface Module {
 export interface Material {
   name: string
   url: string
+  storage_path?: string
 }
 
 export interface Lesson {

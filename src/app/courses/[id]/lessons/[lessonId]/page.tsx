@@ -6,7 +6,29 @@ import {
   mapDbLesson,
   mapDbModule,
 } from '../../../../../lib/supabaseMappers'
-import type { DbCourse, DbLesson, DbModule } from '../../../../../lib/types'
+import type {
+  DbCourse,
+  DbLesson,
+  DbModule,
+  Material,
+} from '../../../../../lib/types'
+
+function getMaterialStoragePath(material: Material): string | null {
+  if (material.storage_path) return material.storage_path
+
+  try {
+    const pathname = new URL(material.url).pathname
+    const publicBucketPrefix = '/storage/v1/object/public/materials/'
+    const prefixIndex = pathname.indexOf(publicBucketPrefix)
+    if (prefixIndex === -1) return null
+
+    return decodeURIComponent(
+      pathname.slice(prefixIndex + publicBucketPrefix.length),
+    )
+  } catch {
+    return null
+  }
+}
 
 interface LessonPageProps {
   params: Promise<{ id: string; lessonId: string }>
@@ -16,7 +38,7 @@ export const dynamic = 'force-dynamic'
 
 export default async function LessonPage({ params }: LessonPageProps) {
   const { id, lessonId } = await params
-  const supabase = getSupabaseClient()
+  const supabase = await getSupabaseClient()
   const { data: lessonData, error: lessonError } = await supabase
     .from('lessons')
     .select('*')
@@ -87,6 +109,23 @@ export default async function LessonPage({ params }: LessonPageProps) {
 
   const lessons = dbLessons.map(mapDbLesson)
   const lesson = mapDbLesson(dbLesson)
+  lesson.materials = await Promise.all(
+    lesson.materials.map(async (material) => {
+      const storagePath = getMaterialStoragePath(material)
+      if (!storagePath) return material
+
+      const { data, error } = await supabase.storage
+        .from('materials')
+        .createSignedUrl(storagePath, 60 * 60, { download: material.name })
+
+      if (error) {
+        console.error('Failed to sign lesson material URL:', error)
+        throw new Error('Не удалось подготовить ссылку на учебный материал.')
+      }
+
+      return { ...material, url: data.signedUrl }
+    }),
+  )
 
   return (
     <LessonWorkspace

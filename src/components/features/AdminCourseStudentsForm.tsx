@@ -29,7 +29,10 @@ export function AdminCourseStudentsForm({
       const supabase = getSupabaseBrowserClient()
       const [{ data: studentData, error: studentsError }, { data: assignmentData, error: assignmentsError }] =
         await Promise.all([
-          supabase.from('students').select('id,name,email').order('name'),
+          supabase
+            .from('students')
+            .select('id,auth_id,name,email,role')
+            .order('name'),
           supabase
             .from('student_courses')
             .select('student_id')

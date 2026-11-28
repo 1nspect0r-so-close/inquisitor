@@ -129,6 +129,66 @@ CREATE TABLE IF NOT EXISTS public.students (
   email text NOT NULL UNIQUE
 );
 
+ALTER TABLE public.students
+  ADD COLUMN IF NOT EXISTS auth_id uuid,
+  ADD COLUMN IF NOT EXISTS role text NOT NULL DEFAULT 'student';
+
+UPDATE public.students
+SET role = 'student'
+WHERE role IS NULL;
+
+ALTER TABLE public.students
+  ALTER COLUMN role SET DEFAULT 'student',
+  ALTER COLUMN role SET NOT NULL;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'students_auth_id_fkey'
+      AND conrelid = 'public.students'::regclass
+  ) THEN
+    ALTER TABLE public.students
+      ADD CONSTRAINT students_auth_id_fkey
+      FOREIGN KEY (auth_id) REFERENCES auth.users (id) ON DELETE CASCADE;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'students_role_check'
+      AND conrelid = 'public.students'::regclass
+  ) THEN
+    ALTER TABLE public.students
+      ADD CONSTRAINT students_role_check
+      CHECK (role IN ('student', 'admin'));
+  END IF;
+END;
+$$;
+
+WITH email_matches AS (
+  SELECT
+    student.id AS student_id,
+    auth_user.id AS auth_id,
+    row_number() OVER (PARTITION BY auth_user.id ORDER BY student.id) AS user_match,
+    row_number() OVER (PARTITION BY student.id ORDER BY auth_user.id) AS student_match
+  FROM public.students AS student
+  JOIN auth.users AS auth_user
+    ON lower(student.email) = lower(auth_user.email)
+  WHERE student.auth_id IS NULL
+)
+UPDATE public.students AS student
+SET auth_id = email_matches.auth_id
+FROM email_matches
+WHERE student.id = email_matches.student_id
+  AND email_matches.user_match = 1
+  AND email_matches.student_match = 1;
+
+CREATE UNIQUE INDEX IF NOT EXISTS students_auth_id_key
+  ON public.students (auth_id)
+  WHERE auth_id IS NOT NULL;
+
 CREATE TABLE IF NOT EXISTS public.student_courses (
   student_id uuid NOT NULL REFERENCES public.students (id) ON DELETE CASCADE,
   course_id uuid NOT NULL REFERENCES public.courses (id) ON DELETE CASCADE,
@@ -138,32 +198,195 @@ CREATE TABLE IF NOT EXISTS public.student_courses (
 CREATE INDEX IF NOT EXISTS student_courses_course_id_idx
   ON public.student_courses (course_id);
 
+CREATE OR REPLACE FUNCTION public.handle_new_auth_user()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  existing_student_id uuid;
+  existing_auth_id uuid;
+  student_name text;
+BEGIN
+  IF NEW.email IS NULL THEN
+    RAISE EXCEPTION 'Email is required to create a student profile';
+  END IF;
+
+  student_name := COALESCE(
+    NULLIF(trim(NEW.raw_user_meta_data ->> 'name'), ''),
+    NULLIF(trim(NEW.raw_user_meta_data ->> 'full_name'), ''),
+    NULLIF(split_part(NEW.email, '@', 1), ''),
+    'Ученик'
+  );
+
+  SELECT id, auth_id
+  INTO existing_student_id, existing_auth_id
+  FROM public.students
+  WHERE lower(email) = lower(NEW.email)
+  ORDER BY id
+  LIMIT 1;
+
+  IF existing_student_id IS NOT NULL THEN
+    IF existing_auth_id IS NOT NULL AND existing_auth_id <> NEW.id THEN
+      RAISE EXCEPTION 'This email is already linked to another Auth user';
+    END IF;
+
+    UPDATE public.students
+    SET auth_id = NEW.id
+    WHERE id = existing_student_id;
+  ELSE
+    INSERT INTO public.students (auth_id, name, email)
+    VALUES (NEW.id, student_name, lower(NEW.email));
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW
+  EXECUTE FUNCTION public.handle_new_auth_user();
+
+CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.students
+    WHERE auth_id = (SELECT auth.uid())
+      AND role = 'admin'
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION public.current_student_id()
+RETURNS uuid
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT id
+  FROM public.students
+  WHERE auth_id = (SELECT auth.uid())
+  LIMIT 1;
+$$;
+
+CREATE OR REPLACE FUNCTION public.has_course_access(target_course_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT public.is_admin() OR EXISTS (
+    SELECT 1
+    FROM public.student_courses AS assignment
+    JOIN public.students AS student ON student.id = assignment.student_id
+    WHERE assignment.course_id = target_course_id
+      AND student.auth_id = (SELECT auth.uid())
+  );
+$$;
+
+REVOKE ALL ON FUNCTION public.handle_new_auth_user() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.is_admin() FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.current_student_id() FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.has_course_access(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.current_student_id() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.has_course_access(uuid) TO authenticated;
+
 ALTER TABLE public.students ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.student_courses ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.courses ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.modules ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.lessons ENABLE ROW LEVEL SECURITY;
 
--- Prototype only: anon can read students and manage course assignments.
-DROP POLICY IF EXISTS students_prototype_read ON public.students;
-CREATE POLICY students_prototype_read
-  ON public.students FOR SELECT TO anon, authenticated
-  USING (true);
+DO $$
+DECLARE
+  policy_record record;
+BEGIN
+  FOR policy_record IN
+    SELECT tablename, policyname
+    FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename IN ('courses', 'modules', 'lessons', 'students', 'student_courses')
+  LOOP
+    EXECUTE format(
+      'DROP POLICY %I ON public.%I',
+      policy_record.policyname,
+      policy_record.tablename
+    );
+  END LOOP;
+END;
+$$;
 
-DROP POLICY IF EXISTS student_courses_prototype_read ON public.student_courses;
-CREATE POLICY student_courses_prototype_read
-  ON public.student_courses FOR SELECT TO anon, authenticated
-  USING (true);
+CREATE POLICY students_read_self_or_admin
+  ON public.students FOR SELECT TO authenticated
+  USING (auth_id = (SELECT auth.uid()) OR public.is_admin());
+CREATE POLICY students_admin_manage
+  ON public.students FOR ALL TO authenticated
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
 
-DROP POLICY IF EXISTS student_courses_prototype_insert ON public.student_courses;
-CREATE POLICY student_courses_prototype_insert
-  ON public.student_courses FOR INSERT TO anon, authenticated
-  WITH CHECK (true);
+CREATE POLICY student_courses_read_own_or_admin
+  ON public.student_courses FOR SELECT TO authenticated
+  USING (
+    student_id = public.current_student_id()
+    OR public.is_admin()
+  );
+CREATE POLICY student_courses_admin_manage
+  ON public.student_courses FOR ALL TO authenticated
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
 
-DROP POLICY IF EXISTS student_courses_prototype_delete ON public.student_courses;
-CREATE POLICY student_courses_prototype_delete
-  ON public.student_courses FOR DELETE TO anon, authenticated
-  USING (true);
+CREATE POLICY courses_read_assigned_or_admin
+  ON public.courses FOR SELECT TO authenticated
+  USING (public.has_course_access(id));
+CREATE POLICY courses_admin_manage
+  ON public.courses FOR ALL TO authenticated
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
 
-GRANT SELECT ON public.students TO anon, authenticated;
-GRANT SELECT, INSERT, DELETE ON public.student_courses TO anon, authenticated;
+CREATE POLICY modules_read_assigned_or_admin
+  ON public.modules FOR SELECT TO authenticated
+  USING (public.has_course_access(course_id));
+CREATE POLICY modules_admin_manage
+  ON public.modules FOR ALL TO authenticated
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
+
+CREATE POLICY lessons_read_assigned_or_admin
+  ON public.lessons FOR SELECT TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM public.modules AS lesson_module
+      WHERE lesson_module.id = module_id
+        AND public.has_course_access(lesson_module.course_id)
+    )
+  );
+CREATE POLICY lessons_admin_manage
+  ON public.lessons FOR ALL TO authenticated
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
+
+REVOKE ALL ON public.students FROM PUBLIC, anon;
+REVOKE ALL ON public.student_courses FROM PUBLIC, anon;
+REVOKE ALL ON public.courses FROM PUBLIC, anon;
+REVOKE ALL ON public.modules FROM PUBLIC, anon;
+REVOKE ALL ON public.lessons FROM PUBLIC, anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.students TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.student_courses TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.courses TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.modules TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.lessons TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.set_course_students(
   p_course_id uuid,
@@ -172,7 +395,7 @@ CREATE OR REPLACE FUNCTION public.set_course_students(
 RETURNS void
 LANGUAGE plpgsql
 SECURITY INVOKER
-SET search_path = public
+SET search_path = ''
 AS $$
 BEGIN
   DELETE FROM public.student_courses
@@ -185,13 +408,16 @@ BEGIN
 END;
 $$;
 
+REVOKE ALL ON FUNCTION public.set_course_students(uuid, uuid[]) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.set_course_students(uuid, uuid[])
-  TO anon, authenticated;
+  TO authenticated;
 
--- Add actual students from the Supabase SQL Editor, for example:
--- INSERT INTO public.students (name, email)
--- VALUES ('Иван', 'ivan@example.com'), ('Мария', 'maria@example.com')
--- ON CONFLICT (email) DO NOTHING;
+-- After registering your account, grant yourself administrator access:
+-- UPDATE public.students
+-- SET role = 'admin'
+-- WHERE auth_id = (
+--   SELECT id FROM auth.users WHERE lower(email) = lower('you@example.com')
+-- );
 
 COMMIT;
 
